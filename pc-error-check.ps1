@@ -72,8 +72,8 @@ $warningCount = 0
 
 try {
     $yesterday = (Get-Date).AddHours(-24)
-    $errors = Get-EventLog -LogName System -EntryType Error -After $yesterday -ErrorAction SilentlyContinue | Measure-Object
-    $warnings = Get-EventLog -LogName System -EntryType Warning -After $yesterday -ErrorAction SilentlyContinue | Measure-Object
+    $errors = Get-EventLog -LogName System -EntryType Error -After $yesterday | Measure-Object
+    $warnings = Get-EventLog -LogName System -EntryType Warning -After $yesterday | Measure-Object
 
     $errorCount = $errors.Count
     $warningCount = $warnings.Count
@@ -85,13 +85,14 @@ try {
     $results += @{ Check = "System Errors"; Status = $eventStatus; Details = "$errorCount errors, $warningCount warnings" }
 } catch {
     Write-StatusLine "System Log Check" "Could not access event log" 'Error'
+    $results += @{ Check = "System Errors"; Status = 'Error'; Details = "Access denied" }
 }
 
 # 4. APPLICATION ERRORS
 Write-Header "4. APPLICATION ERRORS (Last 24 hours)"
 try {
     $yesterday = (Get-Date).AddHours(-24)
-    $appErrors = Get-EventLog -LogName Application -EntryType Error -After $yesterday -ErrorAction SilentlyContinue | Measure-Object
+    $appErrors = Get-EventLog -LogName Application -EntryType Error -After $yesterday | Measure-Object
     $appErrorCount = $appErrors.Count
 
     $appStatus = if ($appErrorCount -gt 5) { 'Error' } elseif ($appErrorCount -gt 0) { 'Warning' } else { 'OK' }
@@ -100,6 +101,7 @@ try {
     $results += @{ Check = "Application Errors"; Status = $appStatus; Details = "$appErrorCount errors" }
 } catch {
     Write-StatusLine "Application Log Check" "Could not access event log" 'Error'
+    $results += @{ Check = "Application Errors"; Status = 'Error'; Details = "Access denied" }
 }
 
 # 5. WINDOWS UPDATE STATUS
@@ -138,7 +140,7 @@ try {
 
 # 7. NETWORK CONNECTIVITY
 Write-Header "7. NETWORK CONNECTIVITY"
-$ipConfig = Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.NetProfile.NetworkCategory -ne "Public" }
+$ipConfig = Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.NetProfile }
 $networkStatus = if ($ipConfig) { 'OK' } else { 'Error' }
 
 Write-StatusLine "Network Connection" $(if ($ipConfig) { 'Connected' } else { 'Disconnected' }) $networkStatus
@@ -177,9 +179,11 @@ foreach ($service in $criticalServices) {
         if ($svc) {
             $svcStatus = if ($svc.Status -eq 'Running') { 'OK' } else { 'Error' }
             Write-StatusLine "Service: $service" $svc.Status $svcStatus
+            $results += @{ Check = "Service: $service"; Status = $svcStatus; Details = $svc.Status }
         }
     } catch {
         Write-StatusLine "Service: $service" "Not found" 'Warning'
+        $results += @{ Check = "Service: $service"; Status = 'Warning'; Details = "Not found" }
     }
 }
 
