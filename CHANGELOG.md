@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added `pc-error-check.ps1` PowerShell script for comprehensive Windows PC system diagnostics (disk space, memory, event logs, Windows Defender, network connectivity, and disk health)
 - Created 1.3.6-2 build
 - Set app version to 1.3.6-2 to fix docs
 - REMIX-4838: Added Instance Group and Mesh Group filter plugins to the Stage Manager and added headers to the
